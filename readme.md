@@ -1,7 +1,7 @@
 # UltraOCR (`ocr-library.js`)
 
 Repository: [github.com/cpubyteofficial/ultra-ocr](https://github.com/cpubyteofficial/ultra-ocr)  
-Live Demo (GitHub Pages): [cpubyteofficial.github.io/ultra-ocr](https://www.google.com/search?q=https%3A%2F%2Fcpubyteofficial.github.io%2Fultra-ocr%2F)
+Live Demo (GitHub Pages): [cpubyteofficial.github.io/ultra-ocr](https://cpubyteofficial.github.io/ultra-ocr/)
 
 A standalone, zero-build JavaScript OCR and computer vision preprocessing library built on [Tesseract.js](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fnaptha%2Ftesseract.js). Designed for high-accuracy English text, number, symbol, character-level bounding box, and text/background color extraction across clean documents, low-resolution scans, blurry photos, dark-mode UIs, colored KPI cards, and complex banners.
 
