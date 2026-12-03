@@ -26,7 +26,7 @@ Include Tesseract.js v5 (optional—`ocr-library.js` auto-loads it from CDN if o
 
 ```
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-<script src="https://cdn.jsdelivr.net/gh/cpubyteofficial/ultra-ocr@v1.0.0/ocr-library.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/cpubyteofficial/ultra-ocr/ocr-library.js"></script>
 
 <script>
   async function runOCR(imageInput) {
