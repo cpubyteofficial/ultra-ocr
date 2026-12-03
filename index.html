@@ -170,6 +170,7 @@
                                         <option value="chars">Characters</option>
                                         <option value="words">Words</option>
                                         <option value="lines">Lines</option>
+                                        <option value="attention">Attention Regions</option>
                                         <option value="none">None</option>
                                     </select>
                                 </div>
@@ -249,6 +250,10 @@
                             <label class="flex items-center gap-2 cursor-pointer select-none">
                                 <input type="checkbox" id="optColors" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
                                 <span class="text-slate-700 font-medium">Detect Colors</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer select-none col-span-2">
+                                <input type="checkbox" id="optAttention" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
+                                <span class="text-slate-700 font-medium">Text Attention Layer (scan missed regions)</span>
                             </label>
                             <label class="flex items-center gap-2 cursor-pointer select-none col-span-2">
                                 <input type="checkbox" id="optCorrect" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
@@ -469,6 +474,7 @@
             optChars: el("optChars"),
             optColors: el("optColors"),
             optCorrect: el("optCorrect"),
+            optAttention: el("optAttention"),
             kpiConfidence: el("kpiConfidence"),
             kpiChars: el("kpiChars"),
             kpiEnglish: el("kpiEnglish"),
@@ -705,7 +711,7 @@
             const mode = dom.overlayMode.value;
             if (!res || mode === "none") return;
 
-            const items = mode === "chars" ? res.characters : (mode === "words" ? res.words : res.lines);
+            const items = mode === "chars" ? res.characters : (mode === "words" ? res.words : (mode === "attention" ? (res.attention && res.attention.regions) : res.lines));
             if (!items || !items.length) return;
 
             ctx.save();
@@ -769,6 +775,7 @@
                     detectCharacters: dom.optChars.checked,
                     detectColors: dom.optColors.checked,
                     correctText: dom.optCorrect.checked,
+                    attentionLayer: dom.optAttention.checked,
                     onProgress: (info) => {
                         dom.progressBar.style.width = `${info.progress}%`;
                         dom.progressPct.textContent = `${info.progress}%`;
