@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="tesseract.min.js"></script>
     <script src="ocr-library.js"></script>
     <style>
         body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
@@ -229,9 +229,9 @@
                         <div>
                             <div class="flex justify-between text-xs font-medium text-slate-600 mb-1">
                                 <label for="settingMinConf">Minimum Text Confidence Filter</label>
-                                <span id="minConfLabel" class="font-mono text-indigo-700">60%</span>
+                                <span id="minConfLabel" class="font-mono text-indigo-700">75%</span>
                             </div>
-                            <input type="range" id="settingMinConf" min="0" max="95" step="5" value="60" class="w-full accent-indigo-600" />
+                            <input type="range" id="settingMinConf" min="0" max="95" step="5" value="75" class="w-full accent-indigo-600" />
                         </div>
                         <div class="grid grid-cols-2 gap-2.5 pt-1 text-xs">
                             <label class="flex items-center gap-2 cursor-pointer select-none">
@@ -504,7 +504,18 @@
         };
 
         if (typeof window.OCR === "undefined") {
-            dom.libMissingBanner.classList.remove("hidden");
+            const fallbackScript = document.createElement("script");
+            fallbackScript.src = "https://cdn.jsdelivr.net/gh/cpubyteofficial/ultra-ocr@main/ocr-library.js";
+            fallbackScript.onload = () => {
+                if (typeof window.OCR !== "undefined") {
+                    dom.libMissingBanner.classList.add("hidden");
+                    showToast("Loaded ocr-library.js via jsDelivr CDN fallback.", "info");
+                }
+            };
+            fallbackScript.onerror = () => {
+                dom.libMissingBanner.classList.remove("hidden");
+            };
+            document.head.appendChild(fallbackScript);
         }
 
         // =====================================================================

@@ -26,6 +26,7 @@
     // =========================================================================
     const VERSION = "1.0.0";
     const TESSERACT_CDN_URLS = [
+        "tesseract.min.js",
         "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js",
         "https://unpkg.com/tesseract.js@5/dist/tesseract.min.js"
     ];
@@ -38,7 +39,7 @@
         multiPass: true,
         correctText: true,
         preprocessingQuality: "high", // "fast" | "balanced" | "high" | "ultra"
-        minConfidence: 60,
+        minConfidence: 75,
         maxDimension: 2800,
         minTargetHeight: 1100,
         onProgress: null,
@@ -138,7 +139,7 @@
         "total subtotal tax discount price qty quantity date order account login email " +
         "password username confirm submit cancel error warning success status code " +
         "serial version build release test sample text font size color contrast sharp " +
-        "blurry clear pixel resolution rotated skewed lighting shadow gradient"
+        "blurry clear pixel resolution rotated skewed lighting shadow gradient tense tenses present past future continuous perfect simple grammar noun pronoun verb adverb adjective syntax morpheme syllabus literature curriculum polytechnic publications alphabet apple ball cat dog elephant fish grapes hen jug kite lion monkey nest orange peacock queen rose swan telephone umbrella van watch yak zebra clicks impressions ctr position ranking queries traffic acquisition retention commerce brands cities orders visibility strategy growth"
     ).split(/\s+/));
 
     // =========================================================================
@@ -1104,6 +1105,7 @@
 
             // Pass 3: Adaptive Inverted (PSM 11) - white/light text on blue/purple/teal/dark cards & pills
             let pInv = this.invertGray(dGray);
+            pInv = this.medianFilter3x3(pInv, dw, dh);
             pInv = this.clahe(pInv, dw, dh, 8, 2.2);
             pInv = this.unsharpMask(pInv, dw, dh, 1.1, 1);
             const bInv = this.adaptiveThreshold(pInv, dw, dh, 0.05, 0.075);
@@ -1896,7 +1898,7 @@
             }
         }
 
-        const minConf = typeof options.minConfidence === "number" ? options.minConfidence : 60;
+        const minConf = typeof options.minConfidence === "number" ? options.minConfidence : 75;
 
         // Filter out low-confidence noise (< minConf) and giant graphic boxes from each pass
         const isGraphicNoiseBox = (box) => {
@@ -1907,37 +1909,50 @@
         };
 
         const filterHierarchyByConf = (passObj) => {
-            const validWords = (passObj.hierarchy.words || []).filter((w) => {
+            const softWordFloor = Math.max(45, minConf - 22);
+            const allWords = (passObj.hierarchy.words || []).filter((w) => {
                 const t = (w.text || "").trim();
-                if (!t || (w.confidence || 0) < minConf) return false;
+                if (!t || (w.confidence || 0) < softWordFloor) return false;
                 if (isGraphicNoiseBox(w)) return false;
                 return /[A-Za-z0-9]/.test(t);
             });
             const validLines = [];
+            const keptWordSet = new Set();
             for (const ln of (passObj.hierarchy.lines || [])) {
-                const lineWords = validWords.filter((w) => boxesOverlap(w, ln));
+                const lineWords = allWords.filter((w) => boxesOverlap(w, ln));
                 if (lineWords.length > 0) {
-                    const lineText = lineWords.map((w) => w.text).join(" ").trim();
                     const avgLineConf = lineWords.reduce((a, w) => a + w.confidence, 0) / lineWords.length;
-                    if (lineText && avgLineConf >= minConf) {
-                        const lx0 = Math.min(...lineWords.map((w) => w.x));
-                        const ly0 = Math.min(...lineWords.map((w) => w.y));
-                        const lx1 = Math.max(...lineWords.map((w) => w.x + w.width));
-                        const ly1 = Math.max(...lineWords.map((w) => w.y + w.height));
-                        validLines.push({
-                            text: lineText,
-                            confidence: Number(avgLineConf.toFixed(2)),
-                            bbox: { x0: lx0, y0: ly0, x1: lx1, y1: ly1 },
-                            x: lx0,
-                            y: ly0,
-                            width: Math.max(1, lx1 - lx0),
-                            height: Math.max(1, ly1 - ly0)
-                        });
+                    // Keep full sentence if line average meets minConf; otherwise keep only words >= minConf
+                    const chosenWords = avgLineConf >= minConf
+                        ? lineWords
+                        : lineWords.filter((w) => w.confidence >= minConf);
+                    if (chosenWords.length > 0) {
+                        const chosenAvg = chosenWords.reduce((a, w) => a + w.confidence, 0) / chosenWords.length;
+                        const lineText = chosenWords.map((w) => w.text).join(" ").trim();
+                        if (lineText && chosenAvg >= minConf) {
+                            chosenWords.forEach((w) => keptWordSet.add(w));
+                            const lx0 = Math.min(...chosenWords.map((w) => w.x));
+                            const ly0 = Math.min(...chosenWords.map((w) => w.y));
+                            const lx1 = Math.max(...chosenWords.map((w) => w.x + w.width));
+                            const ly1 = Math.max(...chosenWords.map((w) => w.y + w.height));
+                            validLines.push({
+                                text: lineText,
+                                confidence: Number(chosenAvg.toFixed(2)),
+                                bbox: { x0: lx0, y0: ly0, x1: lx1, y1: ly1 },
+                                x: lx0,
+                                y: ly0,
+                                width: Math.max(1, lx1 - lx0),
+                                height: Math.max(1, ly1 - ly0)
+                            });
+                        }
                     }
                 }
             }
+            const validWords = Array.from(keptWordSet);
             const validChars = (passObj.hierarchy.characters || []).filter((c) =>
-                (c.confidence || 0) >= minConf && !isGraphicNoiseBox(c)
+                (c.confidence || 0) >= Math.max(50, minConf - 15) &&
+                !isGraphicNoiseBox(c) &&
+                (validWords.length === 0 || validWords.some((w) => boxesOverlap(c, w)))
             );
             passObj.hierarchy.words = validWords;
             passObj.hierarchy.lines = validLines;
@@ -1966,7 +1981,12 @@
         // Dual-polarity merge: combine non-overlapping >= minConfidence lines from complementary passes
         // (e.g., white text on blue/purple/teal cards + black text on orange/white cards)
         if (bestPass && options.multiPass && options._allPasses) {
-            const complementary = options._allPasses.filter((p) => p !== bestPass && p.hierarchy.lines.length > 0);
+            const complementary = options._allPasses.filter((p) =>
+                p !== bestPass &&
+                p.hierarchy.lines.length > 0 &&
+                (p.variant.name.includes("inverted") !== bestPass.variant.name.includes("inverted") ||
+                 p.variant.name === "sparse-scene")
+            );
             for (const comp of complementary) {
                 const existingWords = bestPass.hierarchy.words || [];
                 const extraLines = [];
