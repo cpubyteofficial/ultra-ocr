@@ -37,6 +37,7 @@
         detectColors: true,
         enhanceImage: true,
         multiPass: true,
+        attentionLayer: true,
         correctText: true,
         preprocessingQuality: "high", // "fast" | "balanced" | "high" | "ultra"
         minConfidence: 75,
@@ -1149,6 +1150,168 @@
     };
 
     // =========================================================================
+    // 4B. TEXT ATTENTION LAYER (SALIENCY + CONNECTED-COMPONENT ROI PROPOSALS)
+    // =========================================================================
+    const TextAttentionLayer = {
+        /**
+         * Compute a stroke-gradient & local-contrast attention map, then extract
+         * connected word/line Region-of-Interest (ROI) boxes with attention scores.
+         */
+        detectRegions(imgData, maxRegions = 18) {
+            const origW = imgData.width;
+            const origH = imgData.height;
+            // Work at <= 480px max dimension for fast O(N) attention proposals
+            const scale = Math.min(1, 480 / Math.max(origW, origH));
+            const w = Math.max(32, Math.round(origW * scale));
+            const h = Math.max(32, Math.round(origH * scale));
+            const small = scale < 1 ? ImageProcessor.resize(imgData, w, h, "medium") : imgData;
+            const gray = ImageProcessor.toGrayscale(small, "max-contrast");
+
+            // Horizontal & vertical Sobel-like gradient magnitude (highlights character strokes)
+            const grad = new Uint8Array(w * h);
+            let gradSum = 0;
+            for (let y = 1; y < h - 1; y++) {
+                const row = y * w;
+                for (let x = 1; x < w - 1; x++) {
+                    const gx = Math.abs(gray[row + x + 1] - gray[row + x - 1]);
+                    const gy = Math.abs(gray[(y + 1) * w + x] - gray[(y - 1) * w + x]);
+                    const mag = Math.min(255, gx + (gy >> 1));
+                    grad[row + x] = mag;
+                    gradSum += mag;
+                }
+            }
+            const meanGrad = gradSum / Math.max(1, w * h);
+            const thresh = Math.max(22, Math.min(90, meanGrad * 1.65));
+
+            // Binary stroke mask
+            const mask = new Uint8Array(w * h);
+            for (let i = 0; i < w * h; i++) {
+                mask[i] = grad[i] >= thresh ? 1 : 0;
+            }
+
+            // Horizontal smearing (connects adjacent letters into word/phrase attention blobs)
+            const smearR = Math.max(3, Math.round(w * 0.015));
+            const smeared = new Uint8Array(w * h);
+            for (let y = 0; y < h; y++) {
+                const row = y * w;
+                let count = 0;
+                for (let x = 0; x < Math.min(w, smearR); x++) count += mask[row + x];
+                for (let x = 0; x < w; x++) {
+                    if (x + smearR < w) count += mask[row + x + smearR];
+                    if (x - smearR - 1 >= 0) count -= mask[row + x - smearR - 1];
+                    smeared[row + x] = count > 0 ? 1 : 0;
+                }
+            }
+
+            // Vertical 1px dilation to bridge slight character baseline gaps
+            const dilated = new Uint8Array(w * h);
+            for (let y = 1; y < h - 1; y++) {
+                const row = y * w;
+                for (let x = 0; x < w; x++) {
+                    dilated[row + x] = (smeared[row + x] || smeared[row - w + x] || smeared[row + w + x]) ? 1 : 0;
+                }
+            }
+
+            // Connected-component labeling (BFS)
+            const visited = new Uint8Array(w * h);
+            const regions = [];
+            const queue = new Int32Array(w * h);
+
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    const start = y * w + x;
+                    if (!dilated[start] || visited[start]) continue;
+
+                    let qHead = 0, qTail = 0;
+                    queue[qTail++] = start;
+                    visited[start] = 1;
+
+                    let minX = x, maxX = x, minY = y, maxY = y;
+                    let pixelCount = 0;
+                    let strokePixels = 0;
+
+                    while (qHead < qTail) {
+                        const idx = queue[qHead++];
+                        const cy = Math.floor(idx / w);
+                        const cx = idx - cy * w;
+                        pixelCount++;
+                        if (mask[idx]) strokePixels++;
+                        if (cx < minX) minX = cx;
+                        if (cx > maxX) maxX = cx;
+                        if (cy < minY) minY = cy;
+                        if (cy > maxY) maxY = cy;
+
+                        const nbs = [idx - 1, idx + 1, idx - w, idx + w];
+                        for (let k = 0; k < 4; k++) {
+                            const nb = nbs[k];
+                            if (nb >= 0 && nb < w * h && dilated[nb] && !visited[nb]) {
+                                const nx = nb % w;
+                                if (Math.abs(nx - cx) <= 1) {
+                                    visited[nb] = 1;
+                                    queue[qTail++] = nb;
+                                }
+                            }
+                        }
+                    }
+
+                    const bw = maxX - minX + 1;
+                    const bh = maxY - minY + 1;
+                    if (bw < 10 || bh < 6) continue;
+                    // Reject giant full-image background frames
+                    if (bw > w * 0.92 && bh > h * 0.85) continue;
+
+                    const area = bw * bh;
+                    const fillDensity = strokePixels / Math.max(1, area);
+                    if (fillDensity < 0.04 || fillDensity > 0.88) continue;
+
+                    const ox = clamp(Math.floor((minX - 4) / scale), 0, origW - 1);
+                    const oy = clamp(Math.floor((minY - 4) / scale), 0, origH - 1);
+                    const ox1 = clamp(Math.ceil((maxX + 5) / scale), ox + 1, origW);
+                    const oy1 = clamp(Math.ceil((maxY + 5) / scale), oy + 1, origH);
+
+                    const aspect = Math.min(bw / bh, 12);
+                    const attentionScore = Number(clamp(
+                        0.45 + Math.min(0.35, fillDensity * 1.1) + Math.min(0.20, aspect * 0.04),
+                        0, 1
+                    ).toFixed(2));
+
+                    regions.push({
+                        x: ox,
+                        y: oy,
+                        width: ox1 - ox,
+                        height: oy1 - oy,
+                        attentionScore,
+                        hasText: true
+                    });
+                }
+            }
+
+            // Sort by attentionScore & area, return top non-redundant regions
+            regions.sort((a, b) => (b.attentionScore * Math.log2(b.width * b.height + 2)) - (a.attentionScore * Math.log2(a.width * a.height + 2)));
+            return {
+                mapWidth: w,
+                mapHeight: h,
+                regions: regions.slice(0, maxRegions)
+            };
+        },
+
+        cropImageData(imgData, region) {
+            const { width: srcW, height: srcH, data: src } = imgData;
+            const x0 = clamp(Math.floor(region.x), 0, srcW - 1);
+            const y0 = clamp(Math.floor(region.y), 0, srcH - 1);
+            const cw = clamp(Math.ceil(region.width), 1, srcW - x0);
+            const ch = clamp(Math.ceil(region.height), 1, srcH - y0);
+            const out = new Uint8ClampedArray(cw * ch * 4);
+            for (let y = 0; y < ch; y++) {
+                const srcStart = ((y0 + y) * srcW + x0) * 4;
+                const dstStart = y * cw * 4;
+                out.set(src.subarray(srcStart, srcStart + cw * 4), dstStart);
+            }
+            return { width: cw, height: ch, data: out };
+        }
+    };
+
+    // =========================================================================
     // 5. COLOR & CONTRAST ANALYSIS ENGINE
     // =========================================================================
     const ColorAnalyzer = {
@@ -2022,6 +2185,105 @@
             }
         }
 
+        let attentionInfo = { mapWidth: origW, mapHeight: origH, regions: [], recoveredCount: 0 };
+        if (options.attentionLayer && bestPass) {
+            emitProgress(onProgress, "attention", 86, "Running Text Attention Layer on missed regions...");
+            const attn = TextAttentionLayer.detectRegions(origImageData, 16);
+            attentionInfo = { ...attn, recoveredCount: 0 };
+
+            // Find high-attention regions that have ZERO existing high-confidence words
+            const existingWords = bestPass.hierarchy.words || [];
+            const missedRegions = attn.regions.filter((reg) => {
+                if (reg.attentionScore < 0.52) return false;
+                if (reg.width < 24 || reg.height < 14) return false;
+                return !existingWords.some((w) => boxesOverlap(reg, w));
+            }).slice(0, 6);
+
+            for (const reg of missedRegions) {
+                const rawCrop = TextAttentionLayer.cropImageData(origImageData, reg);
+                const scaleUp = reg.height < 120 ? Math.min(3.0, 140 / Math.max(1, reg.height)) : 1.5;
+                const upCrop = ImageProcessor.resize(rawCrop, rawCrop.width * scaleUp, rawCrop.height * scaleUp, "high");
+                let gCrop = ImageProcessor.toGrayscale(upCrop, "max-contrast");
+                const dCrop = ImageProcessor.analyzeQuality(gCrop, upCrop.width, upCrop.height);
+                if (dCrop.isDarkBackground) gCrop = ImageProcessor.invertGray(gCrop);
+                gCrop = ImageProcessor.clahe(gCrop, upCrop.width, upCrop.height, 4, 2.5);
+                gCrop = ImageProcessor.unsharpMask(gCrop, upCrop.width, upCrop.height, 1.4, 1);
+                const bCrop = ImageProcessor.adaptiveThreshold(gCrop, upCrop.width, upCrop.height, 0.08, 0.09);
+                const padCrop = 14;
+                const paddedCrop = ImageProcessor.addPadding(
+                    ImageProcessor.grayToImageData(bCrop, upCrop.width, upCrop.height),
+                    padCrop,
+                    [255, 255, 255]
+                );
+
+                await worker.setParameters({
+                    tessedit_pageseg_mode: reg.height < reg.width * 0.45 ? "7" : "6",
+                    preserve_interword_spaces: "1",
+                    ...options.tesseractOptions
+                });
+
+                const cropCanvas = imageDataToCanvas(paddedCrop);
+                let cropRes;
+                try {
+                    cropRes = await worker.recognize(cropCanvas, {}, { text: true, blocks: true });
+                } finally {
+                    releaseCanvas(cropCanvas);
+                }
+
+                const cropData = cropRes.data || {};
+                const cropVariant = {
+                    name: "attention-roi",
+                    scaleFactor: scaleUp,
+                    pad: padCrop,
+                    offsetX: -Math.round(reg.x * scaleUp),
+                    offsetY: -Math.round(reg.y * scaleUp)
+                };
+                const cropHier = extractHierarchy(
+                    cropData,
+                    cropVariant,
+                    origW,
+                    origH,
+                    origImageData,
+                    options.detectCharacters,
+                    options.detectColors
+                );
+
+                const goodWords = (cropHier.words || []).filter((w) =>
+                    (w.confidence || 0) >= minConf && /[A-Za-z0-9]/.test(w.text || "")
+                );
+                if (goodWords.length > 0) {
+                    const lineText = goodWords.map((w) => w.text).join(" ").trim();
+                    const avgC = goodWords.reduce((a, w) => a + w.confidence, 0) / goodWords.length;
+                    if (lineText && avgC >= minConf) {
+                        attentionInfo.recoveredCount++;
+                        bestPass.hierarchy.words = bestPass.hierarchy.words.concat(goodWords);
+                        bestPass.hierarchy.lines.push({
+                            text: lineText,
+                            confidence: Number(avgC.toFixed(2)),
+                            bbox: { x0: reg.x, y0: reg.y, x1: reg.x + reg.width, y1: reg.y + reg.height },
+                            x: reg.x,
+                            y: reg.y,
+                            width: reg.width,
+                            height: reg.height
+                        });
+                        const goodChars = (cropHier.characters || []).filter((c) => (c.confidence || 0) >= Math.max(50, minConf - 15));
+                        bestPass.hierarchy.characters = bestPass.hierarchy.characters.concat(goodChars);
+                    }
+                }
+            }
+
+            if (attentionInfo.recoveredCount > 0) {
+                bestPass.hierarchy.lines.sort((a, b) => (Math.abs(a.y - b.y) > 14 ? a.y - b.y : a.x - b.x));
+                bestPass.rawText = bestPass.hierarchy.lines.map((l) => l.text).join("\n").trim();
+                bestPass.textProc = TextCorrector.process(bestPass.rawText, options.correctText);
+                if (bestPass.hierarchy.words.length > 0) {
+                    bestPass.confidence = Number(
+                        (bestPass.hierarchy.words.reduce((a, w) => a + w.confidence, 0) / bestPass.hierarchy.words.length).toFixed(2)
+                    );
+                }
+            }
+        }
+
         emitProgress(onProgress, "analyzing", 90, "Analyzing colors, contrast, and accuracy...");
 
         const chosen = bestPass || {
@@ -2065,6 +2327,7 @@
                 diagnostics,
                 previewDataUrl: preprocessedPreviewUrl
             },
+            attention: attentionInfo,
             passes: passSummaries,
             imageInfo: {
                 width: origW,
@@ -2085,6 +2348,7 @@
         terminate: terminateWorker,
         // Expose internal modules for unit testing, custom pipelines, and diagnostics
         ImageProcessor,
+        TextAttentionLayer,
         ColorAnalyzer,
         TextCorrector,
         ENGLISH_DICTIONARY
