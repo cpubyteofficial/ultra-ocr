@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UltraOCR — Advanced JavaScript OCR & Computer Vision Studio</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="ocr-library.js"></script>
+    <style>
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+        .dropzone-active { border-color: #4f46e5 !important; background-color: rgba(79, 70, 229, 0.06) !important; }
+        .checker-bg {
+            background-color: #f8fafc;
+            background-image: linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+                linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+                linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <a href="https://cpubyte.com" target="_blank" rel="noopener noreferrer" class="w-12 h-9 rounded-xl bg-white border border-slate-200 text-slate-900 flex items-center justify-center p-1 shadow-sm hover:border-indigo-300 transition" title="Made by cpubyte.com">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="-600 -400 1200 800" class="w-full h-full" aria-label="cpubyte.com logo">
+  <g fill="currentColor">
+    <g transform="translate(0, -92)">
+      <rect x="-180" y="-180" width="120" height="360" rx="12" />
+      <rect x="0" y="-180" width="180" height="60" rx="12" />
+      <rect x="0" y="0" width="180" height="180" rx="12" />
+    </g>
+    <g transform="translate(0, 208)">
+      <path transform="translate(-622.5, -590.5)" fill-rule="evenodd" d="
+        M 230 526 L 141 526
+        A 64.5 64.5 0 0 0 76.5 590.5
+        A 64.5 64.5 0 0 0 141 655
+        L 230 655 L 230 624.5 L 141 624.5
+        A 34 34 0 0 1 107 590.5
+        A 34 34 0 0 1 141 556.5
+        L 230 556.5 Z
+        M 243 526 L 341 526
+        A 43.5 43.5 0 0 1 384.5 569.5
+        A 43.5 43.5 0 0 1 341 613
+        L 276 613 L 276 655 L 243 655 L 243 582 L 341.5 582
+        A 13 13 0 0 0 354.5 569
+        A 13 13 0 0 0 341.5 556
+        L 243 556 Z
+        M 394 526 L 394 618
+        C 394 638.4 410.6 655 431 655
+        L 494 655
+        C 514.4 655 531 638.4 531 618
+        L 531 526 L 498 526 L 498 611
+        C 498 618.2 490.8 624 485 624
+        L 440 624
+        C 432.8 624 427 618.2 427 611
+        L 427 526 Z
+        M 609 526 L 723 526
+        A 32 32 0 0 1 755 558
+        A 32 32 0 0 1 723 590
+        L 725.5 590
+        A 32.5 32.5 0 0 1 758 622.5
+        A 32.5 32.5 0 0 1 725.5 655
+        L 609 655 L 609 577 L 708.5 577
+        A 10.5 10.5 0 0 0 719 566.5
+        A 10.5 10.5 0 0 0 708.5 556
+        L 609 556 Z
+        M 745 526 L 784 526 L 824.5 577 L 865 526 L 904 526 L 841 605 L 841 655 L 808 655 L 808 605 Z
+        M 918 526 L 1037.5 526 L 1037.5 556 L 985 556 L 985 655 L 952 655 L 952 556 L 894 556 Z
+        M 1048 526 L 1168.5 526 L 1168.5 555 L 1048 555 Z
+        M 1048 578 L 1158.5 578 L 1158.5 605
+        L 1078.5 605 L 1078.5 626 L 1168.5 626 L 1168.5 655 L 1048 655 Z
+        M 639 605 L 712 605
+        A 10 10 0 0 1 722 615
+        A 10 10 0 0 1 712 625
+        L 639 625 Z
+      " />
+    </g>
+  </g>
+</svg>
+                </a>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">UltraOCR Studio <span class="text-xs font-medium text-indigo-600 ml-1">by cpubyte.com</span></h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Multi-Pass CV Preprocessing • Character-Level & Color Recognition</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button type="button" id="tabWorkspaceBtn" class="px-3.5 py-1.5 rounded-lg text-sm font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 transition">
+                    OCR Workspace
+                </button>
+                <button type="button" id="tabTestsBtn" class="px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 border border-transparent transition flex items-center gap-1.5">
+                    <span>10-Case Test Suite</span>
+                    <span class="px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-slate-200 text-slate-700">10</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Library Missing Warning (only visible if ocr-library.js failed to load) -->
+        <div id="libMissingBanner" class="hidden mb-6 p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm">
+            <strong>Notice:</strong> <code>ocr-library.js</code> was not found alongside this HTML file. Place <code>ocr-library.js</code> in the same directory as <code>index.html</code> and reload via a local server or browser.
+        </div>
+
+        <!-- VIEW 1: OCR WORKSPACE -->
+        <section id="workspaceView" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left Column: Input, Preview, Settings -->
+                <div class="lg:col-span-5 space-y-5">
+                    <!-- Upload & Dropzone Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-sm font-semibold text-slate-800 uppercase tracking-wider">Image Input</h2>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="loadSampleBtn" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 px-2 py-1 rounded-md hover:bg-indigo-50 transition">
+                                    Load Sample
+                                </button>
+                                <button type="button" id="clearBtn" class="text-xs font-medium text-slate-500 hover:text-rose-600 px-2 py-1 rounded-md hover:bg-rose-50 transition">
+                                    Clear / Reset
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="dropzone" class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center cursor-pointer hover:border-indigo-400 transition bg-slate-50/70">
+                            <input type="file" id="fileInput" accept="image/*" class="hidden" />
+                            <div class="mx-auto w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mb-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4" />
+                                </svg>
+                            </div>
+                            <p class="text-sm font-medium text-slate-700">Drop an image here, click to upload, or paste (Ctrl+V)</p>
+                            <p class="text-xs text-slate-500 mt-1">PNG, JPG, WebP, BMP, GIF — low-res, blurry, dark-bg, or rotated</p>
+                        </div>
+
+                        <!-- URL Loader -->
+                        <div class="flex gap-2">
+                            <input type="url" id="urlInput" placeholder="Or paste an image URL (https://...)" class="flex-1 min-w-0 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                            <button type="button" id="loadUrlBtn" class="px-3.5 py-2 text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg border border-slate-300 transition">
+                                Load
+                            </button>
+                        </div>
+
+                        <!-- Preview Canvas Container -->
+                        <div id="previewWrapper" class="hidden space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" id="viewOrigBtn" class="px-2.5 py-1 rounded-md font-medium bg-indigo-600 text-white">Original</button>
+                                    <button type="button" id="viewProcBtn" class="px-2.5 py-1 rounded-md font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-40" disabled>Preprocessed</button>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-slate-500">Overlay:</span>
+                                    <select id="overlayMode" class="px-2 py-1 rounded-md border border-slate-300 bg-white text-slate-700 text-xs">
+                                        <option value="chars">Characters</option>
+                                        <option value="words">Words</option>
+                                        <option value="lines">Lines</option>
+                                        <option value="none">None</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="relative rounded-xl overflow-hidden border border-slate-200 checker-bg flex items-center justify-center max-h-80">
+                                <canvas id="previewCanvas" class="max-w-full max-h-80 object-contain block"></canvas>
+                            </div>
+                            <div id="imageMetaLine" class="text-xs text-slate-500 flex justify-between">
+                                <span id="imageDimLabel">—</span>
+                                <span id="inspectedCharLabel" class="font-mono text-indigo-600"></span>
+                            </div>
+                        </div>
+
+                        <!-- Scan Button & Progress -->
+                        <button type="button" id="scanBtn" disabled class="w-full py-2.5 px-4 rounded-xl font-semibold text-sm text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed shadow-sm transition flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10" />
+                            </svg>
+                            <span>Scan OCR</span>
+                        </button>
+
+                        <div id="progressBox" class="hidden space-y-1.5 pt-1">
+                            <div class="flex justify-between text-xs font-medium text-slate-600">
+                                <span id="progressText">Initializing...</span>
+                                <span id="progressPct">0%</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div id="progressBar" class="h-full bg-indigo-600 transition-all duration-200" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- OCR Settings Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                        <h2 class="text-sm font-semibold text-slate-800 uppercase tracking-wider">OCR & Preprocessing Settings</h2>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="settingLang" class="block text-xs font-medium text-slate-600 mb-1">OCR Language</label>
+                                <select id="settingLang" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg bg-white">
+                                    <option value="eng" selected>English (eng)</option>
+                                    <option value="eng+osd">English + OSD</option>
+                                    <option value="fra">French (fra)</option>
+                                    <option value="deu">German (deu)</option>
+                                    <option value="spa">Spanish (spa)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="settingQuality" class="block text-xs font-medium text-slate-600 mb-1">Preprocessing Quality</label>
+                                <select id="settingQuality" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg bg-white">
+                                    <option value="fast">Fast (1 Pass)</option>
+                                    <option value="balanced">Balanced (3 Passes)</option>
+                                    <option value="high" selected>High (5 Passes)</option>
+                                    <option value="ultra">Ultra (6 Passes)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-medium text-slate-600 mb-1">
+                                <label for="settingMinConf">Minimum Text Confidence Filter</label>
+                                <span id="minConfLabel" class="font-mono text-indigo-700">60%</span>
+                            </div>
+                            <input type="range" id="settingMinConf" min="0" max="95" step="5" value="60" class="w-full accent-indigo-600" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5 pt-1 text-xs">
+                            <label class="flex items-center gap-2 cursor-pointer select-none">
+                                <input type="checkbox" id="optEnhance" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
+                                <span class="text-slate-700 font-medium">Enhance Image</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer select-none">
+                                <input type="checkbox" id="optMultiPass" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
+                                <span class="text-slate-700 font-medium">Multi-Pass Compare</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer select-none">
+                                <input type="checkbox" id="optChars" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
+                                <span class="text-slate-700 font-medium">Detect Characters</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer select-none">
+                                <input type="checkbox" id="optColors" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
+                                <span class="text-slate-700 font-medium">Detect Colors</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer select-none col-span-2">
+                                <input type="checkbox" id="optCorrect" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
+                                <span class="text-slate-700 font-medium">Conservative English Correction (preserves raw output)</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Results, Colors, Characters, Passes -->
+                <div class="lg:col-span-7 space-y-5">
+                    <!-- KPI Summary Strip -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+                            <div class="text-xs text-slate-500 font-medium">Confidence</div>
+                            <div id="kpiConfidence" class="text-xl font-bold text-slate-900 mt-0.5">—</div>
+                        </div>
+                        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+                            <div class="text-xs text-slate-500 font-medium">Characters</div>
+                            <div id="kpiChars" class="text-xl font-bold text-slate-900 mt-0.5">—</div>
+                        </div>
+                        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+                            <div class="text-xs text-slate-500 font-medium">English Score</div>
+                            <div id="kpiEnglish" class="text-xl font-bold text-slate-900 mt-0.5">—</div>
+                        </div>
+                        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+                            <div class="text-xs text-slate-500 font-medium">Winning Pass</div>
+                            <div id="kpiPass" class="text-sm font-semibold text-indigo-700 mt-1.5 truncate">—</div>
+                        </div>
+                    </div>
+
+                    <!-- Extracted & Corrected Text Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+                                <button type="button" id="subTabExtracted" class="px-3 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm">Extracted Text (Raw)</button>
+                                <button type="button" id="subTabCorrected" class="px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900">Corrected Text</button>
+                                <button type="button" id="subTabJson" class="px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900">JSON</button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="copyTextBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition">
+                                    Copy Text
+                                </button>
+                                <button type="button" id="downloadTextBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition">
+                                    Download .TXT
+                                </button>
+                            </div>
+                        </div>
+
+                        <textarea id="outputTextarea" readonly rows="6" placeholder="Run an OCR scan to see extracted text here..." class="w-full p-3.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-sm text-slate-800 focus:outline-none resize-y"></textarea>
+
+                        <div id="correctionsPanel" class="hidden text-xs bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 space-y-1.5">
+                            <div class="font-semibold text-indigo-900">Detected Corrections (Original preserved separately):</div>
+                            <div id="correctionsList" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+                    </div>
+
+                    <!-- Color & Contrast Analysis Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-sm font-semibold text-slate-800 uppercase tracking-wider">Color & Contrast Analysis</h2>
+                            <span id="wcagBadge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-600">—</span>
+                        </div>
+                        <div id="colorSummaryGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                            <div class="p-3 rounded-xl border border-slate-200 flex items-center gap-3">
+                                <div id="swatchText" class="w-10 h-10 rounded-lg border border-slate-300 shrink-0 bg-slate-900"></div>
+                                <div class="min-w-0">
+                                    <div class="text-slate-500 font-medium">Text Color</div>
+                                    <div id="labelTextColor" class="font-semibold text-slate-900 truncate">—</div>
+                                    <div id="labelTextHex" class="font-mono text-slate-500 truncate">—</div>
+                                </div>
+                            </div>
+                            <div class="p-3 rounded-xl border border-slate-200 flex items-center gap-3">
+                                <div id="swatchBg" class="w-10 h-10 rounded-lg border border-slate-300 shrink-0 bg-white"></div>
+                                <div class="min-w-0">
+                                    <div class="text-slate-500 font-medium">Background Color</div>
+                                    <div id="labelBgColor" class="font-semibold text-slate-900 truncate">—</div>
+                                    <div id="labelBgHex" class="font-mono text-slate-500 truncate">—</div>
+                                </div>
+                            </div>
+                            <div class="p-3 rounded-xl border border-slate-200 flex flex-col justify-center">
+                                <div class="text-slate-500 font-medium">Contrast & Polarity</div>
+                                <div id="labelContrast" class="font-bold text-slate-900 text-base">—</div>
+                                <div id="labelPolarity" class="text-slate-600 truncate">—</div>
+                            </div>
+                        </div>
+                        <div id="multiColorRow" class="hidden pt-1 flex flex-wrap items-center gap-2 text-xs">
+                            <span class="text-slate-500 font-medium">Detected Text Colors:</span>
+                            <div id="multiColorChips" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+                    </div>
+
+                    <!-- Character-Level Inspector & Multi-Pass Comparison -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h2 class="text-sm font-semibold text-slate-800 uppercase tracking-wider">Character-Level Recognition</h2>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="charFilterInput" placeholder="Filter char..." class="w-28 px-2.5 py-1 text-xs border border-slate-300 rounded-lg" />
+                                <select id="charConfFilter" class="px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white">
+                                    <option value="0">All Conf.</option>
+                                    <option value="80">&ge; 80%</option>
+                                    <option value="low">&lt; 75% (Low)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="max-h-64 overflow-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-left text-xs border-collapse">
+                                <thead class="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200">
+                                    <tr>
+                                        <th class="py-2 px-3 font-semibold">Char</th>
+                                        <th class="py-2 px-3 font-semibold">Conf</th>
+                                        <th class="py-2 px-3 font-semibold">BBox (x, y, w&times;h)</th>
+                                        <th class="py-2 px-3 font-semibold">Text Color</th>
+                                        <th class="py-2 px-3 font-semibold">Bg Color</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="charTableBody" class="divide-y divide-slate-100 font-mono">
+                                    <tr>
+                                        <td colspan="5" class="py-6 text-center text-slate-400 font-sans">No character data yet. Scan an image with "Detect Characters" enabled.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Multi-Pass Summary -->
+                        <div id="passesPanel" class="hidden space-y-2 pt-1">
+                            <div class="text-xs font-semibold text-slate-700 uppercase tracking-wider">Multi-Pass Comparison</div>
+                            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                        <tr>
+                                            <th class="py-1.5 px-3">Pass</th>
+                                            <th class="py-1.5 px-3">Method</th>
+                                            <th class="py-1.5 px-3">PSM</th>
+                                            <th class="py-1.5 px-3">Conf %</th>
+                                            <th class="py-1.5 px-3">Score</th>
+                                            <th class="py-1.5 px-3">Chars</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="passesTableBody" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: 10-CASE AUTOMATED TEST SUITE -->
+        <section id="testsView" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">10-Scenario OCR Accuracy & Preprocessing Benchmark</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Dynamically renders all 10 required test images onto HTML5 canvases and executes <code>OCR.scan()</code> live in your browser.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div id="suiteSummaryBadge" class="text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg">Ready</div>
+                    <button type="button" id="runAllTestsBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+                        Run All 10 Tests
+                    </button>
+                </div>
+            </div>
+
+            <div id="testCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+        </section>
+    </main>
+
+    <script>
+    (function () {
+        "use strict";
+
+        // =====================================================================
+        // STATE & DOM REFERENCES
+        // =====================================================================
+        const state = {
+            currentImageCanvas: null,
+            currentResult: null,
+            viewMode: "original", // "original" | "preprocessed"
+            textTab: "extracted", // "extracted" | "corrected" | "json"
+            selectedCharIdx: -1,
+            isScanning: false,
+            testCases: []
+        };
+
+        const el = (id) => document.getElementById(id);
+
+        const dom = {
+            libMissingBanner: el("libMissingBanner"),
+            tabWorkspaceBtn: el("tabWorkspaceBtn"),
+            tabTestsBtn: el("tabTestsBtn"),
+            workspaceView: el("workspaceView"),
+            testsView: el("testsView"),
+            dropzone: el("dropzone"),
+            fileInput: el("fileInput"),
+            urlInput: el("urlInput"),
+            loadUrlBtn: el("loadUrlBtn"),
+            loadSampleBtn: el("loadSampleBtn"),
+            clearBtn: el("clearBtn"),
+            previewWrapper: el("previewWrapper"),
+            previewCanvas: el("previewCanvas"),
+            viewOrigBtn: el("viewOrigBtn"),
+            viewProcBtn: el("viewProcBtn"),
+            overlayMode: el("overlayMode"),
+            imageDimLabel: el("imageDimLabel"),
+            inspectedCharLabel: el("inspectedCharLabel"),
+            scanBtn: el("scanBtn"),
+            progressBox: el("progressBox"),
+            progressText: el("progressText"),
+            progressPct: el("progressPct"),
+            progressBar: el("progressBar"),
+            settingLang: el("settingLang"),
+            settingQuality: el("settingQuality"),
+            settingMinConf: el("settingMinConf"),
+            minConfLabel: el("minConfLabel"),
+            optEnhance: el("optEnhance"),
+            optMultiPass: el("optMultiPass"),
+            optChars: el("optChars"),
+            optColors: el("optColors"),
+            optCorrect: el("optCorrect"),
+            kpiConfidence: el("kpiConfidence"),
+            kpiChars: el("kpiChars"),
+            kpiEnglish: el("kpiEnglish"),
+            kpiPass: el("kpiPass"),
+            subTabExtracted: el("subTabExtracted"),
+            subTabCorrected: el("subTabCorrected"),
+            subTabJson: el("subTabJson"),
+            copyTextBtn: el("copyTextBtn"),
+            downloadTextBtn: el("downloadTextBtn"),
+            outputTextarea: el("outputTextarea"),
+            correctionsPanel: el("correctionsPanel"),
+            correctionsList: el("correctionsList"),
+            wcagBadge: el("wcagBadge"),
+            swatchText: el("swatchText"),
+            labelTextColor: el("labelTextColor"),
+            labelTextHex: el("labelTextHex"),
+            swatchBg: el("swatchBg"),
+            labelBgColor: el("labelBgColor"),
+            labelBgHex: el("labelBgHex"),
+            labelContrast: el("labelContrast"),
+            labelPolarity: el("labelPolarity"),
+            multiColorRow: el("multiColorRow"),
+            multiColorChips: el("multiColorChips"),
+            charFilterInput: el("charFilterInput"),
+            charConfFilter: el("charConfFilter"),
+            charTableBody: el("charTableBody"),
+            passesPanel: el("passesPanel"),
+            passesTableBody: el("passesTableBody"),
+            runAllTestsBtn: el("runAllTestsBtn"),
+            suiteSummaryBadge: el("suiteSummaryBadge"),
+            testCardsGrid: el("testCardsGrid"),
+            toastContainer: el("toastContainer")
+        };
+
+        if (typeof window.OCR === "undefined") {
+            dom.libMissingBanner.classList.remove("hidden");
+        }
+
+        // =====================================================================
+        // TOAST NOTIFICATIONS (Sandbox-safe, no alert/confirm)
+        // =====================================================================
+        function showToast(message, type = "info") {
+            const colors = {
+                info: "bg-slate-900 text-white",
+                success: "bg-emerald-700 text-white",
+                error: "bg-rose-700 text-white"
+            };
+            const toast = document.createElement("div");
+            toast.className = `px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium pointer-events-auto transition-opacity duration-300 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            dom.toastContainer.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // =====================================================================
+        // TAB NAVIGATION
+        // =====================================================================
+        function switchMainTab(tab) {
+            if (tab === "workspace") {
+                dom.workspaceView.classList.remove("hidden");
+                dom.testsView.classList.add("hidden");
+                dom.tabWorkspaceBtn.className = "px-3.5 py-1.5 rounded-lg text-sm font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 transition";
+                dom.tabTestsBtn.className = "px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 border border-transparent transition flex items-center gap-1.5";
+            } else {
+                dom.workspaceView.classList.add("hidden");
+                dom.testsView.classList.remove("hidden");
+                dom.tabTestsBtn.className = "px-3.5 py-1.5 rounded-lg text-sm font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 transition flex items-center gap-1.5";
+                dom.tabWorkspaceBtn.className = "px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 border border-transparent transition";
+            }
+        }
+
+        dom.tabWorkspaceBtn.addEventListener("click", () => switchMainTab("workspace"));
+        dom.tabTestsBtn.addEventListener("click", () => switchMainTab("tests"));
+
+        // =====================================================================
+        // IMAGE LOADING & PREVIEW RENDERING
+        // =====================================================================
+        function setSourceCanvas(canvas, label = "") {
+            state.currentImageCanvas = canvas;
+            state.currentResult = null;
+            state.viewMode = "original";
+            state.selectedCharIdx = -1;
+
+            dom.previewWrapper.classList.remove("hidden");
+            dom.scanBtn.disabled = false;
+            dom.viewProcBtn.disabled = true;
+            dom.viewOrigBtn.className = "px-2.5 py-1 rounded-md font-medium bg-indigo-600 text-white";
+            dom.viewProcBtn.className = "px-2.5 py-1 rounded-md font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-40";
+            dom.imageDimLabel.textContent = `${canvas.width} × ${canvas.height} px${label ? " • " + label : ""}`;
+            dom.inspectedCharLabel.textContent = "";
+
+            renderPreview();
+            resetResultsUI();
+        }
+
+        function loadImageObjectToCanvas(img, label = "") {
+            const c = document.createElement("canvas");
+            c.width = img.naturalWidth || img.width;
+            c.height = img.naturalHeight || img.height;
+            const ctx = c.getContext("2d");
+            ctx.drawImage(img, 0, 0);
+            setSourceCanvas(c, label);
+        }
+
+        function handleFile(file) {
+            if (!file || !file.type.startsWith("image/")) {
+                showToast("Please provide a valid image file.", "error");
+                return;
+            }
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+                loadImageObjectToCanvas(img, file.name);
+                URL.revokeObjectURL(url);
+            };
+            img.onerror = () => {
+                URL.revokeObjectURL(url);
+                showToast("Could not decode image file.", "error");
+            };
+            img.src = url;
+        }
+
+        dom.dropzone.addEventListener("click", () => dom.fileInput.click());
+        dom.fileInput.addEventListener("change", (e) => {
+            if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+        });
+        dom.dropzone.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            dom.dropzone.classList.add("dropzone-active");
+        });
+        dom.dropzone.addEventListener("dragleave", () => dom.dropzone.classList.remove("dropzone-active"));
+        dom.dropzone.addEventListener("drop", (e) => {
+            e.preventDefault();
+            dom.dropzone.classList.remove("dropzone-active");
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+        });
+
+        window.addEventListener("paste", (e) => {
+            const items = e.clipboardData && e.clipboardData.items;
+            if (!items) return;
+            for (const item of items) {
+                if (item.type.startsWith("image/")) {
+                    handleFile(item.getAsFile());
+                    showToast("Pasted image from clipboard.", "info");
+                    break;
+                }
+            }
+        });
+
+        dom.loadUrlBtn.addEventListener("click", () => {
+            const url = dom.urlInput.value.trim();
+            if (!url) return showToast("Enter an image URL first.", "error");
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.onload = () => loadImageObjectToCanvas(img, "URL Image");
+            img.onerror = () => showToast("Failed to load URL (CORS or invalid image).", "error");
+            img.src = url;
+        });
+
+        dom.loadSampleBtn.addEventListener("click", () => {
+            const c = document.createElement("canvas");
+            c.width = 680;
+            c.height = 240;
+            const ctx = c.getContext("2d");
+            const grad = ctx.createLinearGradient(0, 0, 680, 240);
+            grad.addColorStop(0, "#f8fafc");
+            grad.addColorStop(1, "#e2e8f0");
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 680, 240);
+
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "bold 30px Arial, sans-serif";
+            ctx.fillText("INVOICE #2026-849A", 36, 62);
+
+            ctx.fillStyle = "#1e40af";
+            ctx.font = "22px Arial, sans-serif";
+            ctx.fillText("Total Due: $1,495.50 (Tax 8.5%)", 36, 114);
+
+            ctx.fillStyle = "#334155";
+            ctx.font = "20px Courier New, monospace";
+            ctx.fillText("Code: X9-Alpha | Rate = 99.4% | [OK]", 36, 168);
+
+            setSourceCanvas(c, "Generated Sample");
+            showToast("Sample image loaded. Click Scan OCR.", "info");
+        });
+
+        dom.clearBtn.addEventListener("click", () => {
+            state.currentImageCanvas = null;
+            state.currentResult = null;
+            state.selectedCharIdx = -1;
+            dom.fileInput.value = "";
+            dom.urlInput.value = "";
+            dom.previewWrapper.classList.add("hidden");
+            dom.scanBtn.disabled = true;
+            dom.progressBox.classList.add("hidden");
+            resetResultsUI();
+        });
+
+        function renderPreview() {
+            const canvas = dom.previewCanvas;
+            const ctx = canvas.getContext("2d");
+
+            if (state.viewMode === "preprocessed" && state.currentResult && state.currentResult.preprocessing.previewDataUrl) {
+                const img = new Image();
+                img.onload = () => {
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    ctx.drawImage(img, 0, 0);
+                };
+                img.src = state.currentResult.preprocessing.previewDataUrl;
+                return;
+            }
+
+            if (!state.currentImageCanvas) return;
+            canvas.width = state.currentImageCanvas.width;
+            canvas.height = state.currentImageCanvas.height;
+            ctx.drawImage(state.currentImageCanvas, 0, 0);
+
+            const res = state.currentResult;
+            const mode = dom.overlayMode.value;
+            if (!res || mode === "none") return;
+
+            const items = mode === "chars" ? res.characters : (mode === "words" ? res.words : res.lines);
+            if (!items || !items.length) return;
+
+            ctx.save();
+            items.forEach((item, idx) => {
+                const isSel = mode === "chars" && idx === state.selectedCharIdx;
+                const conf = item.confidence || 0;
+                ctx.lineWidth = isSel ? 2.5 : 1.2;
+                ctx.strokeStyle = isSel
+                    ? "#dc2626"
+                    : (conf >= 85 ? "rgba(16, 185, 129, 0.85)" : (conf >= 65 ? "rgba(245, 158, 11, 0.85)" : "rgba(239, 68, 68, 0.85)"));
+                ctx.strokeRect(item.x, item.y, item.width, item.height);
+                if (isSel) {
+                    ctx.fillStyle = "rgba(220, 38, 38, 0.14)";
+                    ctx.fillRect(item.x, item.y, item.width, item.height);
+                }
+            });
+            ctx.restore();
+        }
+
+        dom.viewOrigBtn.addEventListener("click", () => {
+            state.viewMode = "original";
+            dom.viewOrigBtn.className = "px-2.5 py-1 rounded-md font-medium bg-indigo-600 text-white";
+            dom.viewProcBtn.className = "px-2.5 py-1 rounded-md font-medium bg-slate-100 text-slate-700 hover:bg-slate-200";
+            renderPreview();
+        });
+
+        dom.viewProcBtn.addEventListener("click", () => {
+            state.viewMode = "preprocessed";
+            dom.viewProcBtn.className = "px-2.5 py-1 rounded-md font-medium bg-indigo-600 text-white";
+            dom.viewOrigBtn.className = "px-2.5 py-1 rounded-md font-medium bg-slate-100 text-slate-700 hover:bg-slate-200";
+            renderPreview();
+        });
+
+        dom.overlayMode.addEventListener("change", renderPreview);
+        dom.settingMinConf.addEventListener("input", () => { dom.minConfLabel.textContent = dom.settingMinConf.value + "%"; });
+
+        // =====================================================================
+        // OCR EXECUTION
+        // =====================================================================
+        dom.scanBtn.addEventListener("click", async () => {
+            if (!state.currentImageCanvas || state.isScanning) return;
+            if (typeof window.OCR === "undefined") {
+                showToast("OCR library not loaded.", "error");
+                return;
+            }
+
+            state.isScanning = true;
+            dom.scanBtn.disabled = true;
+            dom.progressBox.classList.remove("hidden");
+            dom.progressBar.style.width = "5%";
+            dom.progressPct.textContent = "5%";
+            dom.progressText.textContent = "Starting OCR pipeline...";
+
+            try {
+                const result = await window.OCR.scan(state.currentImageCanvas, {
+                    language: dom.settingLang.value,
+                    preprocessingQuality: dom.settingQuality.value,
+                    minConfidence: Number(dom.settingMinConf.value),
+                    enhanceImage: dom.optEnhance.checked,
+                    multiPass: dom.optMultiPass.checked,
+                    detectCharacters: dom.optChars.checked,
+                    detectColors: dom.optColors.checked,
+                    correctText: dom.optCorrect.checked,
+                    onProgress: (info) => {
+                        dom.progressBar.style.width = `${info.progress}%`;
+                        dom.progressPct.textContent = `${info.progress}%`;
+                        dom.progressText.textContent = info.message;
+                    }
+                });
+
+                state.currentResult = result;
+                state.selectedCharIdx = -1;
+                if (result.preprocessing && result.preprocessing.previewDataUrl) {
+                    dom.viewProcBtn.disabled = false;
+                }
+                displayResult(result);
+                renderPreview();
+                showToast(result.status === "no_text" ? "Scan finished: no text detected." : `OCR complete in ${result.timing.totalMs} ms`, result.status === "no_text" ? "info" : "success");
+            } catch (err) {
+                console.error(err);
+                showToast("OCR failed: " + (err.message || err), "error");
+                dom.progressText.textContent = "Error: " + (err.message || err);
+            } finally {
+                state.isScanning = false;
+                dom.scanBtn.disabled = false;
+            }
+        });
+
+        // =====================================================================
+        // DISPLAY RESULTS
+        // =====================================================================
+        function resetResultsUI() {
+            dom.kpiConfidence.textContent = "—";
+            dom.kpiChars.textContent = "—";
+            dom.kpiEnglish.textContent = "—";
+            dom.kpiPass.textContent = "—";
+            dom.outputTextarea.value = "";
+            dom.correctionsPanel.classList.add("hidden");
+            dom.passesPanel.classList.add("hidden");
+            dom.multiColorRow.classList.add("hidden");
+            dom.wcagBadge.textContent = "—";
+            dom.labelTextColor.textContent = "—";
+            dom.labelTextHex.textContent = "—";
+            dom.labelBgColor.textContent = "—";
+            dom.labelBgHex.textContent = "—";
+            dom.labelContrast.textContent = "—";
+            dom.labelPolarity.textContent = "—";
+            dom.charTableBody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400 font-sans">No character data yet. Scan an image with "Detect Characters" enabled.</td></tr>';
+        }
+
+        function updateTextDisplay() {
+            const res = state.currentResult;
+            if (!res) {
+                dom.outputTextarea.value = "";
+                return;
+            }
+            if (state.textTab === "extracted") {
+                dom.outputTextarea.value = res.text || "(No text detected)";
+            } else if (state.textTab === "corrected") {
+                dom.outputTextarea.value = res.correctedText || "(No text detected)";
+            } else {
+                const exportCopy = { ...res };
+                if (exportCopy.preprocessing) {
+                    exportCopy.preprocessing = { ...exportCopy.preprocessing, previewDataUrl: "[omitted]" };
+                }
+                dom.outputTextarea.value = JSON.stringify(exportCopy, null, 2);
+            }
+        }
+
+        function setTextTab(tab) {
+            state.textTab = tab;
+            const active = "px-3 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm";
+            const inactive = "px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900";
+            dom.subTabExtracted.className = tab === "extracted" ? active : inactive;
+            dom.subTabCorrected.className = tab === "corrected" ? active : inactive;
+            dom.subTabJson.className = tab === "json" ? active : inactive;
+            updateTextDisplay();
+        }
+
+        dom.subTabExtracted.addEventListener("click", () => setTextTab("extracted"));
+        dom.subTabCorrected.addEventListener("click", () => setTextTab("corrected"));
+        dom.subTabJson.addEventListener("click", () => setTextTab("json"));
+
+        function displayResult(res) {
+            dom.kpiConfidence.textContent = `${res.confidence}%`;
+            dom.kpiChars.textContent = String(res.characters.length || res.text.length);
+            dom.kpiEnglish.textContent = res.validation ? `${res.validation.englishScore}%` : "—";
+            dom.kpiPass.textContent = res.preprocessing ? res.preprocessing.selectedMethod : "—";
+
+            updateTextDisplay();
+
+            // Corrections list
+            if (res.corrections && res.corrections.length > 0) {
+                dom.correctionsPanel.classList.remove("hidden");
+                dom.correctionsList.innerHTML = "";
+                res.corrections.forEach((c) => {
+                    const chip = document.createElement("span");
+                    chip.className = "px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-indigo-800 font-mono";
+                    chip.textContent = `${c.original} → ${c.corrected}`;
+                    chip.title = c.reason || "";
+                    dom.correctionsList.appendChild(chip);
+                });
+            } else {
+                dom.correctionsPanel.classList.add("hidden");
+            }
+
+            // Colors
+            if (res.colors) {
+                const { textColor, backgroundColor, contrastRatio, wcagLevel, polarity, textColors } = res.colors;
+                dom.swatchText.style.backgroundColor = textColor.hex;
+                dom.labelTextColor.textContent = textColor.name;
+                dom.labelTextHex.textContent = `${textColor.hex} • ${textColor.rgb}`;
+
+                dom.swatchBg.style.backgroundColor = backgroundColor.hex;
+                dom.labelBgColor.textContent = backgroundColor.name;
+                dom.labelBgHex.textContent = `${backgroundColor.hex} • ${backgroundColor.rgb}`;
+
+                dom.labelContrast.textContent = `${contrastRatio}:1`;
+                dom.labelPolarity.textContent = polarity;
+                dom.wcagBadge.textContent = `WCAG ${wcagLevel}`;
+
+                if (textColors && textColors.length > 1) {
+                    dom.multiColorRow.classList.remove("hidden");
+                    dom.multiColorChips.innerHTML = "";
+                    textColors.forEach((tc) => {
+                        const badge = document.createElement("span");
+                        badge.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700";
+                        badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full border border-slate-300" style="background:${tc.hex}"></span>${tc.name} (${tc.percentage}%)`;
+                        dom.multiColorChips.appendChild(badge);
+                    });
+                } else {
+                    dom.multiColorRow.classList.add("hidden");
+                }
+            }
+
+            // Passes table
+            if (res.passes && res.passes.length > 0) {
+                dom.passesPanel.classList.remove("hidden");
+                dom.passesTableBody.innerHTML = "";
+                res.passes.forEach((p) => {
+                    const tr = document.createElement("tr");
+                    const isBest = p.method === res.preprocessing.selectedMethod;
+                    tr.className = isBest ? "bg-indigo-50/60 font-medium" : "";
+                    tr.innerHTML = `
+                        <td class="py-1.5 px-3">#${p.passIndex}</td>
+                        <td class="py-1.5 px-3">${p.method} ${isBest ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-indigo-600 text-white">BEST</span>' : ''}</td>
+                        <td class="py-1.5 px-3">${p.psm}</td>
+                        <td class="py-1.5 px-3">${p.confidence}%</td>
+                        <td class="py-1.5 px-3">${p.score}</td>
+                        <td class="py-1.5 px-3">${p.characterCount}</td>
+                    `;
+                    dom.passesTableBody.appendChild(tr);
+                });
+            }
+
+            renderCharacterTable();
+        }
+
+        function renderCharacterTable() {
+            const res = state.currentResult;
+            if (!res || !res.characters || res.characters.length === 0) {
+                dom.charTableBody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400 font-sans">No character bounding boxes available.</td></tr>';
+                return;
+            }
+
+            const q = dom.charFilterInput.value.trim().toLowerCase();
+            const confMode = dom.charConfFilter.value;
+            dom.charTableBody.innerHTML = "";
+
+            const fragment = document.createDocumentFragment();
+            let shown = 0;
+
+            res.characters.forEach((ch, idx) => {
+                if (q && !ch.char.toLowerCase().includes(q)) return;
+                if (confMode === "80" && ch.confidence < 80) return;
+                if (confMode === "low" && ch.confidence >= 75) return;
+
+                shown++;
+                const tr = document.createElement("tr");
+                tr.className = `cursor-pointer hover:bg-indigo-50/50 transition ${idx === state.selectedCharIdx ? "bg-indigo-100/70" : ""}`;
+                const tcHex = ch.textColor ? ch.textColor.hex : "#000000";
+                const tcName = ch.textColor ? ch.textColor.name : "—";
+                const bgHex = ch.backgroundColor ? ch.backgroundColor.hex : "#ffffff";
+                const bgName = ch.backgroundColor ? ch.backgroundColor.name : "—";
+
+                tr.innerHTML = `
+                    <td class="py-1.5 px-3 font-bold text-slate-900 text-sm">${escapeHtml(ch.char)}</td>
+                    <td class="py-1.5 px-3">${ch.confidence.toFixed(1)}%</td>
+                    <td class="py-1.5 px-3 text-slate-600">${ch.x}, ${ch.y}, ${ch.width}×${ch.height}</td>
+                    <td class="py-1.5 px-3"><span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded border border-slate-300" style="background:${tcHex}"></span>${tcName} (${tcHex})</span></td>
+                    <td class="py-1.5 px-3"><span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded border border-slate-300" style="background:${bgHex}"></span>${bgName} (${bgHex})</span></td>
+                `;
+                tr.addEventListener("click", () => {
+                    state.selectedCharIdx = idx;
+                    state.viewMode = "original";
+                    dom.overlayMode.value = "chars";
+                    dom.inspectedCharLabel.textContent = `Selected: '${ch.char}' (${ch.confidence}%) @ (${ch.x},${ch.y})`;
+                    renderPreview();
+                    renderCharacterTable();
+                });
+                fragment.appendChild(tr);
+            });
+
+            if (shown === 0) {
+                dom.charTableBody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-400 font-sans">No characters match the current filter.</td></tr>';
+            } else {
+                dom.charTableBody.appendChild(fragment);
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, (s) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+        }
+
+        dom.charFilterInput.addEventListener("input", renderCharacterTable);
+        dom.charConfFilter.addEventListener("change", renderCharacterTable);
+
+        // Copy & Download
+        dom.copyTextBtn.addEventListener("click", async () => {
+            const text = dom.outputTextarea.value;
+            if (!text) return showToast("Nothing to copy.", "error");
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(text);
+                } else {
+                    dom.outputTextarea.select();
+                    document.execCommand("copy");
+                }
+                showToast("Copied to clipboard.", "success");
+            } catch (_) {
+                dom.outputTextarea.select();
+                document.execCommand("copy");
+                showToast("Copied to clipboard.", "success");
+            }
+        });
+
+        dom.downloadTextBtn.addEventListener("click", () => {
+            const text = dom.outputTextarea.value;
+            if (!text) return showToast("Nothing to download.", "error");
+            const ext = state.textTab === "json" ? "json" : "txt";
+            const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `ocr-result.${ext}`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // =====================================================================
+        // 10-CASE AUTOMATED TEST SUITE
+        // =====================================================================
+        function buildTestCases() {
+            const cases = [
+                {
+                    id: 1,
+                    title: "1. High-Quality Printed Text",
+                    expected: "The quick brown fox jumps over the lazy dog.",
+                    draw: (ctx, w, h) => {
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.fillStyle = "#111827";
+                        ctx.font = "600 24px Georgia, serif";
+                        ctx.fillText("The quick brown fox", 28, 64);
+                        ctx.fillText("jumps over the lazy dog.", 28, 108);
+                    }
+                },
+                {
+                    id: 2,
+                    title: "2. Low-Resolution Text",
+                    expected: "LOW RES 2026 TEST",
+                    draw: (ctx, w, h) => {
+                        const tiny = document.createElement("canvas");
+                        tiny.width = 160; tiny.height = 50;
+                        const tctx = tiny.getContext("2d");
+                        tctx.fillStyle = "#ffffff";
+                        tctx.fillRect(0, 0, 160, 50);
+                        tctx.fillStyle = "#000000";
+                        tctx.font = "bold 14px Arial, sans-serif";
+                        tctx.fillText("LOW RES 2026 TEST", 8, 30);
+                        ctx.imageSmoothingEnabled = false;
+                        ctx.drawImage(tiny, 0, 0, w, h);
+                    }
+                },
+                {
+                    id: 3,
+                    title: "3. Blurry Text",
+                    expected: "Clear Focus Required",
+                    draw: (ctx, w, h) => {
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.filter = "blur(2.2px)";
+                        ctx.fillStyle = "#0f172a";
+                        ctx.font = "bold 32px Arial, sans-serif";
+                        ctx.fillText("Clear Focus Required", 30, 92);
+                        ctx.filter = "none";
+                    }
+                },
+                {
+                    id: 4,
+                    title: "4. Small Letters",
+                    expected: "abcdefghijklmnop qrstuvwxyz",
+                    draw: (ctx, w, h) => {
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.fillStyle = "#1e293b";
+                        ctx.font = "13px Arial, sans-serif";
+                        ctx.fillText("abcdefghijklmnop", 30, 72);
+                        ctx.fillText("qrstuvwxyz", 30, 96);
+                    }
+                },
+                {
+                    id: 5,
+                    title: "5. Numbers Mixed with Letters",
+                    expected: "ID: A9B2-704X | Qty: 15",
+                    draw: (ctx, w, h) => {
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.fillStyle = "#0f172a";
+                        ctx.font = "bold 26px Courier New, monospace";
+                        ctx.fillText("ID: A9B2-704X | Qty: 15", 24, 92);
+                    }
+                },
+                {
+                    id: 6,
+                    title: "6. Special Symbols & Math",
+                    expected: "E = mc^2 + (50% * $9.99)",
+                    draw: (ctx, w, h) => {
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.fillStyle = "#0f172a";
+                        ctx.font = "bold 24px Arial, sans-serif";
+                        ctx.fillText("E = mc^2 + (50% * $9.99)", 24, 92);
+                    }
+                },
+                {
+                    id: 7,
+                    title: "7. Dark Text on White Background",
+                    expected: "High Contrast Print 100%",
+                    draw: (ctx, w, h) => {
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.fillStyle = "#000000";
+                        ctx.font = "bold 26px Arial, sans-serif";
+                        ctx.fillText("High Contrast Print 100%", 28, 92);
+                    }
+                },
+                {
+                    id: 8,
+                    title: "8. White Text on Dark Background",
+                    expected: "NIGHT MODE 404 ERROR",
+                    draw: (ctx, w, h) => {
+                        ctx.fillStyle = "#0f172a";
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.fillStyle = "#ffffff";
+                        ctx.font = "bold 26px Arial, sans-serif";
+                        ctx.fillText("NIGHT MODE 404 ERROR", 28, 92);
+                    }
+                },
+                {
+                    id: 9,
+                    title: "9. Colored Text",
+                    expected: "RED ALERT & BLUE SKY",
+                    draw: (ctx, w, h) => {
+                        ctx.fillStyle = "#fef9c3";
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.font = "bold 26px Arial, sans-serif";
+                        ctx.fillStyle = "#dc2626";
+                        ctx.fillText("RED ALERT", 32, 88);
+                        ctx.fillStyle = "#1d4ed8";
+                        ctx.fillText("& BLUE SKY", 205, 88);
+                    }
+                },
+                {
+                    id: 10,
+                    title: "10. Rotated / Skewed Text",
+                    expected: "Skewed Document 2026",
+                    draw: (ctx, w, h) => {
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.save();
+                        ctx.translate(w / 2, h / 2);
+                        ctx.rotate(-7 * Math.PI / 180);
+                        ctx.fillStyle = "#0f172a";
+                        ctx.font = "bold 26px Arial, sans-serif";
+                        ctx.textAlign = "center";
+                        ctx.fillText("Skewed Document 2026", 0, 8);
+                        ctx.restore();
+                    }
+                }
+            ];
+
+            dom.testCardsGrid.innerHTML = "";
+            state.testCases = cases.map((tc) => {
+                const canvas = document.createElement("canvas");
+                canvas.width = 440;
+                canvas.height = 160;
+                const ctx = canvas.getContext("2d");
+                tc.draw(ctx, canvas.width, canvas.height);
+
+                const card = document.createElement("div");
+                card.className = "bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3";
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-slate-900">${tc.title}</h3>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" class="load-ws-btn px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Inspect</button>
+                            <button type="button" class="run-test-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Run</button>
+                        </div>
+                    </div>
+                    <div class="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 flex justify-center"></div>
+                    <div class="text-xs space-y-1">
+                        <div><span class="font-semibold text-slate-500">Expected:</span> <span class="font-mono text-slate-800">${escapeHtml(tc.expected)}</span></div>
+                        <div class="test-output text-slate-500 italic">Not run yet</div>
+                    </div>
+                `;
+                canvas.className = "max-w-full h-auto block";
+                card.children[1].appendChild(canvas);
+
+                const outEl = card.querySelector(".test-output");
+                const runBtn = card.querySelector(".run-test-btn");
+                const inspectBtn = card.querySelector(".load-ws-btn");
+
+                const testObj = { ...tc, canvas, outEl, runBtn };
+
+                runBtn.addEventListener("click", () => runSingleTest(testObj));
+                inspectBtn.addEventListener("click", () => {
+                    setSourceCanvas(canvas, tc.title);
+                    switchMainTab("workspace");
+                    showToast(`Loaded "${tc.title}" into workspace.`, "info");
+                });
+
+                dom.testCardsGrid.appendChild(card);
+                return testObj;
+            });
+        }
+
+        function computeCharSimilarity(expected, actual) {
+            const a = expected.replace(/\s+/g, " ").trim();
+            const b = (actual || "").replace(/\s+/g, " ").trim();
+            if (!a.length) return 100;
+            const m = a.length, n = b.length;
+            const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+            for (let i = 0; i <= m; i++) dp[i][0] = i;
+            for (let j = 0; j <= n; j++) dp[0][j] = j;
+            for (let i = 1; i <= m; i++) {
+                for (let j = 1; j <= n; j++) {
+                    dp[i][j] = a[i - 1] === b[j - 1]
+                        ? dp[i - 1][j - 1]
+                        : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+                }
+            }
+            const dist = dp[m][n];
+            return Math.max(0, Number(((1 - dist / Math.max(m, n, 1)) * 100).toFixed(1)));
+        }
+
+        async function runSingleTest(testObj) {
+            if (typeof window.OCR === "undefined") {
+                showToast("OCR library not loaded.", "error");
+                return null;
+            }
+            testObj.runBtn.disabled = true;
+            testObj.outEl.innerHTML = '<span class="text-indigo-600 font-medium">Running multi-pass OCR...</span>';
+            try {
+                const res = await window.OCR.scan(testObj.canvas, {
+                    language: "eng",
+                    detectCharacters: true,
+                    detectColors: true,
+                    enhanceImage: true,
+                    multiPass: true,
+                    correctText: true,
+                    preprocessingQuality: "high"
+                });
+                const sim = computeCharSimilarity(testObj.expected, res.correctedText || res.text);
+                const colorInfo = res.colors
+                    ? `${res.colors.textColor.name} on ${res.colors.backgroundColor.name} (${res.colors.contrastRatio}:1)`
+                    : "—";
+                testObj.outEl.innerHTML = `
+                    <div class="space-y-1 not-italic">
+                        <div><span class="font-semibold text-slate-500">Recognized:</span> <span class="font-mono text-slate-900">${escapeHtml(res.text || "(none)")}</span></div>
+                        <div class="flex flex-wrap gap-2 pt-0.5">
+                            <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">Accuracy: ${sim}%</span>
+                            <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold">Conf: ${res.confidence}%</span>
+                            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">Pass: ${res.preprocessing.selectedMethod}</span>
+                            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">Color: ${escapeHtml(colorInfo)}</span>
+                        </div>
+                    </div>
+                `;
+                return { sim, confidence: res.confidence };
+            } catch (err) {
+                testObj.outEl.innerHTML = `<span class="text-rose-600">Error: ${escapeHtml(err.message)}</span>`;
+                return null;
+            } finally {
+                testObj.runBtn.disabled = false;
+            }
+        }
+
+        dom.runAllTestsBtn.addEventListener("click", async () => {
+            dom.runAllTestsBtn.disabled = true;
+            let totalSim = 0, totalConf = 0, completed = 0;
+            for (let i = 0; i < state.testCases.length; i++) {
+                dom.suiteSummaryBadge.textContent = `Running ${i + 1} / ${state.testCases.length}...`;
+                const r = await runSingleTest(state.testCases[i]);
+                if (r) {
+                    totalSim += r.sim;
+                    totalConf += r.confidence;
+                    completed++;
+                }
+            }
+            if (completed > 0) {
+                dom.suiteSummaryBadge.textContent = `Completed ${completed}/10 • Avg Acc: ${(totalSim / completed).toFixed(1)}% • Avg Conf: ${(totalConf / completed).toFixed(1)}%`;
+            } else {
+                dom.suiteSummaryBadge.textContent = "Suite failed";
+            }
+            dom.runAllTestsBtn.disabled = false;
+        });
+
+        // Initialize test suite cards on load
+        buildTestCases();
+    })();
+    </script>
+
+    <footer class="bg-white border-t border-slate-200 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
+            <a href="https://cpubyte.com" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 text-slate-800 hover:text-indigo-600 transition font-medium">
+                <span class="w-10 h-7 inline-block text-slate-900"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-600 -400 1200 800" class="w-full h-full" aria-label="cpubyte.com logo">
+  <g fill="currentColor">
+    <g transform="translate(0, -92)">
+      <rect x="-180" y="-180" width="120" height="360" rx="12" />
+      <rect x="0" y="-180" width="180" height="60" rx="12" />
+      <rect x="0" y="0" width="180" height="180" rx="12" />
+    </g>
+    <g transform="translate(0, 208)">
+      <path transform="translate(-622.5, -590.5)" fill-rule="evenodd" d="
+        M 230 526 L 141 526
+        A 64.5 64.5 0 0 0 76.5 590.5
+        A 64.5 64.5 0 0 0 141 655
+        L 230 655 L 230 624.5 L 141 624.5
+        A 34 34 0 0 1 107 590.5
+        A 34 34 0 0 1 141 556.5
+        L 230 556.5 Z
+        M 243 526 L 341 526
+        A 43.5 43.5 0 0 1 384.5 569.5
+        A 43.5 43.5 0 0 1 341 613
+        L 276 613 L 276 655 L 243 655 L 243 582 L 341.5 582
+        A 13 13 0 0 0 354.5 569
+        A 13 13 0 0 0 341.5 556
+        L 243 556 Z
+        M 394 526 L 394 618
+        C 394 638.4 410.6 655 431 655
+        L 494 655
+        C 514.4 655 531 638.4 531 618
+        L 531 526 L 498 526 L 498 611
+        C 498 618.2 490.8 624 485 624
+        L 440 624
+        C 432.8 624 427 618.2 427 611
+        L 427 526 Z
+        M 609 526 L 723 526
+        A 32 32 0 0 1 755 558
+        A 32 32 0 0 1 723 590
+        L 725.5 590
+        A 32.5 32.5 0 0 1 758 622.5
+        A 32.5 32.5 0 0 1 725.5 655
+        L 609 655 L 609 577 L 708.5 577
+        A 10.5 10.5 0 0 0 719 566.5
+        A 10.5 10.5 0 0 0 708.5 556
+        L 609 556 Z
+        M 745 526 L 784 526 L 824.5 577 L 865 526 L 904 526 L 841 605 L 841 655 L 808 655 L 808 605 Z
+        M 918 526 L 1037.5 526 L 1037.5 556 L 985 556 L 985 655 L 952 655 L 952 556 L 894 556 Z
+        M 1048 526 L 1168.5 526 L 1168.5 555 L 1048 555 Z
+        M 1048 578 L 1158.5 578 L 1158.5 605
+        L 1078.5 605 L 1078.5 626 L 1168.5 626 L 1168.5 655 L 1048 655 Z
+        M 639 605 L 712 605
+        A 10 10 0 0 1 722 615
+        A 10 10 0 0 1 712 625
+        L 639 625 Z
+      " />
+    </g>
+  </g>
+</svg></span>
+                <span>Made by <strong>cpubyte.com</strong></span>
+            </a>
+            <div class="flex items-center gap-4">
+                <a href="https://github.com/cpubyteofficial/ultra-ocr" target="_blank" rel="noopener noreferrer" class="hover:text-slate-900 transition">GitHub Repository</a>
+                <span>•</span>
+                <span>MIT License</span>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

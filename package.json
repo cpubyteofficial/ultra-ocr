@@ -1,0 +1,24 @@
+{
+  "name": "ultra-ocr-js",
+  "version": "1.0.0",
+  "description": "Advanced JavaScript OCR library with multi-pass CV preprocessing, character-level extraction, and color/contrast analysis. Made by cpubyte.com.",
+  "main": "ocr-library.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cpubyteofficial/ultra-ocr.git"
+  },
+  "homepage": "https://cpubyte.com",
+  "author": "cpubyte.com",
+  "license": "MIT",
+  "keywords": [
+    "ocr",
+    "tesseract",
+    "computer-vision",
+    "image-processing",
+    "javascript",
+    "cpubyte"
+  ],
+  "peerDependencies": {
+    "tesseract.js": "^5.0.0"
+  }
+}
